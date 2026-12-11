@@ -123,7 +123,7 @@ rule shard_bowtie2:
     threads: 16
     resources:
         mem=lambda w, input, attempt: "{} GiB".format(
-            (0.7 * sum(Path(f).stat().st_size for f in input.idx) / 1024**3 + 40)
+            (0.9 * sum(Path(f).stat().st_size for f in input.idx) / 1024**3 + 40)
             * attempt
         ),
         runtime=lambda w, input, attempt: f"{(Path(input.sample[0]).stat().st_size/1024**3+8)* attempt} h",
@@ -193,7 +193,7 @@ rule shard_dragen:
     input:
         sample=get_fastq2map,
         #idx=lambda w: multiext(
-        #    config["ref"][w.ref]["path"] + "/",
+        #    config["ref"][w.ref]["path"],
         #    "dragen-replay.json",
         #    "dragen.metrics.json",
         #    "dragen.time_metrics.csv",
@@ -274,7 +274,7 @@ rule shard_count_alns:
         )
     threads: 2
     resources:
-        mem=lambda w, input, attempt: f"{(0.5* input.size_gb+5)* attempt} GiB",
+        mem=lambda w, input, attempt: f"{(input.size_gb+5)* attempt} GiB",
         runtime=lambda w, input, attempt: f"{(0.03* input.size_gb+0.2)* attempt} h",
     shell:
         """
@@ -297,7 +297,7 @@ rule shard_saturated_reads_filter:
         "<benchmarks>/<shards>/saturated_reads/filter/{sample}_{library}_{read_type_map}.jsonl"
     threads: 2
     resources:
-        mem=lambda w, input, attempt: f"{(0.2* input.size_gb+5)* attempt} GiB",
+        mem=lambda w, input, attempt: f"{(input.size_gb+5)* attempt} GiB",
         runtime=lambda w, input, attempt: f"{(0.02* input.size_gb+0.3)* attempt} h",
     params:
         extra="--headerless-tsv-output cat then filter '$n_aligns >= {}' then uniq -g read_id then cut -f read_id then sort -f read_id".format(
@@ -358,8 +358,7 @@ rule shard_unicorn_refstats:
             if is_activated("filter/saturated_reads")
             else rules.shard_count_alns.input.bam
         ),
-        nodes=config["taxonomy"]["nodes"],
-        names=config["taxonomy"]["names"],
+        taxdump=config["taxdump"],
         acc2taxid=lambda w: config["ref"][w.ref]["acc2taxid"],
     output:
         bam=temp(
@@ -383,4 +382,4 @@ rule shard_unicorn_refstats:
     params:
         extra=config["unicorn"]["refstats"]["params"],
     shell:
-        "unicorn refstats --threads {threads} -b {input.bam} {params.extra} --names {input.names} --nodes {input.nodes} --acc2tax {input.acc2taxid} --outbam {output.bam} --outstat {output.stats} > {log} 2>&1"
+        "unicorn refstats --threads {threads} -b {input.bam} --nodes {input.taxdump}/nodes.dmp --names {input.taxdump}/names.dmp --acc2tax {input.acc2taxid} {params.extra} --outbam {output.bam} --outstat {output.stats} > {log} 2>&1"

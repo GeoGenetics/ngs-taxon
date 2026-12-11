@@ -5,16 +5,9 @@ description: Read taxonomic assignment configuration file
 type: object
 properties:
 
-  taxonomy:
-    type: object
-    properties:
-      names:
-        type: string
-      nodes:
-        type: string
-    required:
-      - names
-      - nodes
+  taxdump:
+    type: string
+    pattern: "/$"
 
   ref:
     type: object
@@ -122,6 +115,37 @@ properties:
       - lca
       - dfit
 
+  mlid:
+    type: object
+    properties:
+      abundance:
+        type: object
+        properties:
+          params:
+            type: string
+            pattern: "^((?!\b--?(threads|trace|temp-dir|output)[ =]).)*$"
+        required:
+          - params
+      lca:
+        type: object
+        properties:
+          params:
+            type: string
+            pattern: "^((?!\b--?(taxdump|output)[ =]).)*$"
+        required:
+          - params
+      clade:
+        type: array
+        default: []
+        uniqueItems: true
+        items:
+          type: integer
+          minimum: 2
+    required:
+      - abundance
+      - lca
+      - clade
+
   report:
     type: object
     properties:
@@ -132,8 +156,9 @@ properties:
       - multiqc
 
 required:
-  - taxonomy
+  - taxdump
   - ref
   - filter
   - unicorn
   - metadmg
+  - mlid

@@ -113,7 +113,7 @@ rule multiqc:
                 **units.assign(read_type_map="collapsed").to_dict("list"),
                 allow_missing=True,
             ),
-            clade=[1] + config["mlid"]["clades"],
+            taxid=[1] + config["mlid"]["clades"],
         ),
     output:
         html="<reports>/multiqc.html",
@@ -164,7 +164,7 @@ rule all:
                     **units.assign(read_type_map="collapsed").to_dict("list"),
                     allow_missing=True,
                 ),
-                clade=[1] + config["mlid"]["clades"],
+                taxid=[1] + config["mlid"]["clades"],
             ),
         ],
     message:

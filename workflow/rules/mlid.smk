@@ -28,12 +28,12 @@ rule mlid_lca_root:
         ],
         taxdump=config["taxdump"],
     output:
-        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.root.bry.gz",
-        counts="<stats>/<mlid>/{sample}_{library}_{read_type_map}.root.counts.tsv",
+        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.bry.gz",
+        counts="<stats>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.counts.tsv",
     log:
-        "<logs>/<mlid>/{sample}_{library}_{read_type_map}.root.log",
+        "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.log",
     benchmark:
-        "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.root.jsonl"
+        "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.jsonl"
     threads: 2
     resources:
         mem=lambda w, attempt: f"{100* attempt} GiB",
@@ -82,19 +82,21 @@ rule mlid_lca_clade:
         ],
         taxdump=config["taxdump"],
     output:
-        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.bry.gz",
-        counts="<stats>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.counts.tsv",
+        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.bry.gz",
+        counts="<stats>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.counts.tsv",
     log:
-        "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.log",
+        "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     benchmark:
-        "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.jsonl"
+        "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.jsonl"
     threads: 2
+    wildcard_constraints:
+        taxid="|".join(config["mlid"]["clade"]),
     resources:
         mem=lambda w, attempt: f"{100* attempt} GiB",
         runtime=lambda w, attempt: f"{3* attempt} h",
     params:
-        filter_query=lambda w: f"""info/ALCA in clade("{w.clade}")""",
-        filter_align=lambda w: f"""ref in clade("{w.clade}")""",
+        filter_query=lambda w: f"""info/ALCA in clade("{w.taxid}")""",
+        filter_align=lambda w: f"""ref in clade("{w.taxid}")""",
         abundance=config["mlid"]["abundance"]["params"],
         lca=config["mlid"]["lca"]["params"],
     shell:
@@ -110,11 +112,11 @@ rule mlid_lca_clade:
 rule mlid_extract:
     """Extract global abundances to a simple TSV file for convenience."""
     input:
-        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.bry.gz",
+        qry=rules.mlid_lca_clade.output.qry,
     output:
-        tsv="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.tsv.gz",
+        tsv="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz",
     log:
-        "<logs>/<mlid>/extract/{sample}_{library}_{read_type_map}.taxid_{clade}.log",
+        "<logs>/<mlid>/extract/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     threads: 1
     resources:
         mem=lambda w, attempt: f"{2* attempt} GiB",
@@ -135,11 +137,11 @@ rule mlid_extract:
 rule mlid_krona_extract:
     """Extract global abundances to a simple TSV file for convenience."""
     input:
-        qry="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.bry.gz",
+        qry=rules.mlid_lca_clade.output.qry,
     output:
-        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{clade}.tsv.gz"),
+        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz"),
     log:
-        "<logs>/<mlid>/krona/extract/{sample}_{library}_{read_type_map}.taxid_{clade}.log",
+        "<logs>/<mlid>/krona/extract/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     threads: 1
     resources:
         mem=lambda w, attempt: f"{2* attempt} GiB",
@@ -162,9 +164,9 @@ rule mlid_krona_tsv:
 #            "delnodes.dmp",
         ),
     output:
-        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{clade}.tsv"),
+        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv"),
     log:
-        "<logs>/<mlid>/krona/{sample}_{library}_{read_type_map}.tsv.taxid_{clade}.log",
+        "<logs>/<mlid>/krona/tsv/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     threads: 2
     resources:
         mem=lambda w, attempt: f"{2* attempt} GiB",
@@ -181,9 +183,9 @@ rule mlid_krona:
     input:
         tsv=rules.mlid_krona_tsv.output.tsv,
     output:
-        html="<reports>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{clade}.html",
+        html="<reports>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.html",
     log:
-        "<logs>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{clade}.log",
+        "<logs>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     conda:
         urlunparse(
             baseurl._replace(path=str(Path(baseurl.path) / "envs" / "krona.yaml"))
@@ -193,4 +195,4 @@ rule mlid_krona:
         mem=lambda w, attempt: f"{10* attempt} GiB",
         runtime=lambda w, attempt: f"{15* attempt} m",
     shell:
-        "(cut -f 2- {input} | ktImportText -n root -o {output.html} -) >{log} 2>&1"
+        "(cut -f 2- {input} | ktImportText -n TaxID_{wildcards.taxid} -o {output.html} -) >{log} 2>&1"

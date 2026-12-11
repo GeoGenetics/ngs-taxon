@@ -29,10 +29,8 @@ unicorn:
 metadmg:
   damage:
     params: "--print_length 15"
-
   lca:
     params: "--fix_ncbi 0 --how_many 15 --sim_score_low 0.95 --weight_type 0 --lca_rank genus"
-
   dfit:
     params: "--nopt 5 --showfits 2 --seed 12345"
 
@@ -41,6 +39,7 @@ mlid:
     params: "--truncate-fraction 0.1"
   lca:
     params: "--mass-absolute 0.1 --mass-relative 0.1"
+  clades: []
 
 report:
   multiqc: "--verbose"

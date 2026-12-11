@@ -7,6 +7,7 @@ properties:
 
   taxdump:
     type: string
+    pattern: "/$"
 
   ref:
     type: object
@@ -133,9 +134,17 @@ properties:
             pattern: "^((?!\b--?(taxdump|output)[ =]).)*$"
         required:
           - params
+      clade:
+        type: array
+        default: []
+        uniqueItems: true
+        items:
+          type: integer
+          minimum: 2
     required:
       - abundance
       - lca
+      - clade
 
   report:
     type: object

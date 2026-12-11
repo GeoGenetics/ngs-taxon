@@ -23,7 +23,7 @@ rule align_merge:
     threads: 10
     resources:
         mem=lambda w, input, attempt: f"{(0.2* input.size_gb+30)* attempt} GiB",
-        runtime=lambda w, input, attempt: f"{(0.03* input.size_gb+1)* attempt} h",
+        runtime=lambda w, input, attempt: f"{(2* input.size_gb+10)* attempt} m",
     params:
         extra="-noTrimHeader -noUnmapped",
     shell:
@@ -42,7 +42,7 @@ rule align_sort_taxon:
         "<benchmarks>/<aligns>/sort_taxon/{sample}_{library}_{read_type_map}.jsonl"
     threads: 6
     resources:
-        mem=lambda w, input, attempt: f"{(input.size_gb+20)* attempt} GiB",
+        mem=lambda w, input, attempt: f"{(5* input.size_gb+20)* attempt} GiB",
         runtime=lambda w, input, attempt: f"{(0.05* input.size_gb+1)* attempt} h",
     params:
         extra="-t XR",
@@ -91,7 +91,7 @@ rule align_unicorn_taxstats:
         )
     threads: 4
     resources:
-        mem=lambda w, input, attempt: f"{(4* input.size_gb+5)* attempt} GiB",
+        mem=lambda w, input, attempt: f"{(20* input.size_gb+10)* attempt} GiB",
         runtime=lambda w, input, attempt: f"{(0.1* input.size_gb+0.1)* attempt} h",
     params:
         extra=config["unicorn"]["taxstats"]["params"],

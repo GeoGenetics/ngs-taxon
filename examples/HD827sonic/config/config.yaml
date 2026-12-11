@@ -41,6 +41,9 @@ mlid:
     params: "--truncate-fraction 0.1"
   lca:
     params: "--mass-absolute 0.1 --mass-relative 0.1"
+  clades:
+    - 4751
+    - 7742
 
 report:
   multiqc: "--verbose"

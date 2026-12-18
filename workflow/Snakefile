@@ -55,12 +55,14 @@ pathvars:
     shards="shards",
     aligns="aligns",
     metadmg="metadmg",
+    mlid="mlid",
 
 
 include: "rules/utils.smk"
 include: "rules/shard.smk"
 include: "rules/merge_alns.smk"
 include: "rules/metadmg.smk"
+include: "rules/mlid.smk"
 
 
 rule multiqc:
@@ -103,6 +105,16 @@ rule multiqc:
             zip,
             **units.assign(read_type_map="collapsed").to_dict("list"),
         ),
+        ### mlID Abundances
+        expand(
+            expand(
+                rules.mlid_extract.output.tsv,
+                zip,
+                **units.assign(read_type_map="collapsed").to_dict("list"),
+                allow_missing=True,
+            ),
+            taxid=[1] + config["mlid"]["clades"],
+        ),
     output:
         html="<reports>/multiqc.html",
         data="<reports>/multiqc_data.zip",
@@ -118,7 +130,7 @@ rule multiqc:
     params:
         extra="--force --clean-up " + config.get("report", {}).get("multiqc", ""),
     wrapper:
-        "v9.15.0/bio/multiqc"
+        "v9.19.3/bio/multiqc"
 
 
 rule all:
@@ -144,6 +156,15 @@ rule all:
                 rules.metadmg_damage.output.stats,
                 zip,
                 **units.assign(read_type_map="collapsed").to_dict("list"),
+            ),
+            expand(
+                expand(
+                    rules.mlid_krona.output.html,
+                    zip,
+                    **units.assign(read_type_map="collapsed").to_dict("list"),
+                    allow_missing=True,
+                ),
+                taxid=[1] + config["mlid"]["clades"],
             ),
         ],
     message:

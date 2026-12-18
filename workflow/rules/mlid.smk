@@ -34,10 +34,14 @@ rule mlid_lca_root:
         "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.log",
     benchmark:
         "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_1.jsonl"
+    conda:
+        urlunparse(
+            baseurl._replace(path=str(Path(baseurl.path) / "envs" / "mlid.yaml"))
+        )
     threads: 2
     resources:
         mem=lambda w, attempt: f"{100* attempt} GiB",
-        runtime=lambda w, attempt: f"{3* attempt} h",
+        runtime=lambda w, attempt: f"{10* attempt} h",
     params:
         remap=lambda w, input: " ".join(f"--remap-file {p}" for p in input.acc2taxid),
         # Length file columns: first column has the name (i.e. taxid), second the corrected length.
@@ -88,6 +92,10 @@ rule mlid_lca_clade:
         "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     benchmark:
         "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.jsonl"
+    conda:
+        urlunparse(
+            baseurl._replace(path=str(Path(baseurl.path) / "envs" / "mlid.yaml"))
+        )
     threads: 2
     wildcard_constraints:
         taxid="|".join(config["mlid"]["clade"]),
@@ -95,14 +103,13 @@ rule mlid_lca_clade:
         mem=lambda w, attempt: f"{100* attempt} GiB",
         runtime=lambda w, attempt: f"{3* attempt} h",
     params:
-        filter_query=lambda w: f"""info/ALCA in clade("{w.taxid}")""",
-        filter_align=lambda w: f"""ref in clade("{w.taxid}")""",
+        filter_query=lambda w: f"""info/LCA in clade("{w.taxid}")""",
         abundance=config["mlid"]["abundance"]["params"],
         lca=config["mlid"]["lca"]["params"],
     shell:
         """
         (
-            mlid view --taxdump {input.taxdump} --include {params.filter_query:q} --include-alignments {params.filter_align:q}  --output-format b {input.qry} \
+            mlid view --taxdump {input.taxdump} --include {params.filter_query:q} --output-format b {input.qry} \
                 | mlid abundance --threads {threads} {params.abundance} --temp-dir {resources.tmpdir} --counts {output.counts} --output-format b \
                 | mlid lca --taxdump {input.taxdump} {params.lca} --output {output.qry}
         ) 2>{log}
@@ -117,14 +124,18 @@ rule mlid_extract:
         tsv="<results>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz",
     log:
         "<logs>/<mlid>/extract/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
+    conda:
+        urlunparse(
+            baseurl._replace(path=str(Path(baseurl.path) / "envs" / "mlid.yaml"))
+        )
     threads: 1
     resources:
         mem=lambda w, attempt: f"{2* attempt} GiB",
-        runtime=lambda w, attempt: f"{10* attempt} m",
+        runtime=lambda w, attempt: f"{1* attempt} h",
     params:
         format_params=lambda _: "@%{name}\t%{value}",
         format_abundance=lambda _: "#%{name}\t%{abundance}",
-        format_query=lambda _: "%{name}\t%{info/ALCA}\t%{info/SLCA}\t[%{ref}|%{fmt/PP}]{,}",
+        format_query=lambda _: "%{name}\t%{info/PLCA}\t%{info/LCA}\t[%{ref}|%{fmt/PP}]{,}",
     shell:
         """
         (
@@ -142,6 +153,10 @@ rule mlid_krona_extract:
         tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz"),
     log:
         "<logs>/<mlid>/krona/extract/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
+    conda:
+        urlunparse(
+            baseurl._replace(path=str(Path(baseurl.path) / "envs" / "mlid.yaml"))
+        )
     threads: 1
     resources:
         mem=lambda w, attempt: f"{2* attempt} GiB",
@@ -160,8 +175,6 @@ rule mlid_krona_tsv:
             config["taxdump"],
             "nodes.dmp",
             "names.dmp",
-#            "merged.dmp",
-#            "delnodes.dmp",
         ),
     output:
         tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv"),

@@ -92,13 +92,13 @@ rule mlid_lca_clade:
         "<logs>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     benchmark:
         "<benchmarks>/<mlid>/{sample}_{library}_{read_type_map}.taxid_{taxid}.jsonl"
+    wildcard_constraints:
+        taxid="|".join(config["mlid"]["clade"]),
     conda:
         urlunparse(
             baseurl._replace(path=str(Path(baseurl.path) / "envs" / "mlid.yaml"))
         )
     threads: 2
-    wildcard_constraints:
-        taxid="|".join(config["mlid"]["clade"]),
     resources:
         mem=lambda w, attempt: f"{100* attempt} GiB",
         runtime=lambda w, attempt: f"{3* attempt} h",
@@ -150,7 +150,9 @@ rule mlid_krona_extract:
     input:
         qry=rules.mlid_lca_clade.output.qry,
     output:
-        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz"),
+        tsv=temp(
+            "<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv.gz"
+        ),
     log:
         "<logs>/<mlid>/krona/extract/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     conda:
@@ -177,7 +179,9 @@ rule mlid_krona_tsv:
             "names.dmp",
         ),
     output:
-        tsv=temp("<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv"),
+        tsv=temp(
+            "<temp>/<mlid>/krona/{sample}_{library}_{read_type_map}.taxid_{taxid}.tsv"
+        ),
     log:
         "<logs>/<mlid>/krona/tsv/{sample}_{library}_{read_type_map}.taxid_{taxid}.log",
     threads: 2
